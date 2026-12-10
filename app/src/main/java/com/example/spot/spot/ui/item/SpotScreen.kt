@@ -25,9 +25,9 @@ import com.example.spot.camera.SpotPhotoPicker
                 OutlinedTextField(vm.longitude,{vm.longitude=it},Modifier.fillMaxWidth(),label={Text("Longitude")},enabled=!vm.busy)
                 Row{Text("Favorite",Modifier.weight(1f));Switch(vm.favorite,{vm.favorite=it},enabled=!vm.busy)}
                 SpotPhotoPicker(vm.photo,!vm.busy){vm.photo=it}
-                if(!vm.online)Text("Offline — connect to save changes.")
+                if(!vm.online)Text("Offline — changes will synchronize when connected.")
                 vm.error?.let{Text(it,color=MaterialTheme.colorScheme.error)}
-                Button(onClick={vm.save(onClose)},enabled=vm.online&&!vm.busy,modifier=Modifier.fillMaxWidth()){Text(if(vm.busy)"Saving..." else "Save spot")}
+                Button(onClick={vm.save(onClose)},enabled=!vm.busy,modifier=Modifier.fillMaxWidth()){Text(if(vm.busy)"Saving..." else "Save spot")}
             }
         }
     }
