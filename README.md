@@ -1,5 +1,11 @@
 # Spot Android 1–3
-Open spot-android in Android Studio. Gradle wrapper included; use JDK 25 and SDK 37 as for Android1. Start spot-android-server first (npm ci; npm run dev). Register a new account. Allow notifications and camera.
-Android1: JWT, REST list/create/edit. Android2: DataStore, Room, WorkManager, connectivity, notifications. Android3: accelerometer shake triggers sync, animated cards/navigation/form, CameraX and gallery; photo saved locally per user and spot on Save. Offline read after login/load; save requires network. On emulator, Extended controls > Virtual sensors > Device Pose, shake or simulate acceleration; alternatively use the sync button. No map API key required.
 
-Backend tests passed; Android compile and emulator execution were not possible in the generation environment (no Android SDK / Gradle distribution).
+Open the repository in Android Studio. Use the included Gradle wrapper, JDK 25 and SDK 37. Start the server first (`npm ci`, `npm run dev`); the emulator uses 10.0.2.2:3001. Merge the corresponding backend change first. Log into your existing account (the first registered account owns legacy unassigned spots). Allow notifications and camera.
+
+- Android 1: JWT, REST list with pagination, create/edit, search and favorites. Each account sees its own spots.
+- Android 2: DataStore, Room (non-destructive migration 1→2), background synchronization, network status and notifications. Create/edit even offline; pending items are stored locally with stable IDs. WorkManager retries when connected. 
+- Android 3: Shake accelerometer with visible feedback, animated network status and filters, card and photo animations, navigation transitions, CameraX and gallery. Photographs stay local and are stored per account and spot.
+
+Demo: load spots online, disable mobile data and Wi-Fi, edit or create a spot, save, verify Pending sync in list, restart app, reconnect, wait for synchronization notification and verify backend. Test filters and photos. For shake use a physical device or emulator virtual sensors. No map API key required.
+
+Backend integration tests passed. Android compile and emulator execution were not possible in the generation environment (no Android SDK).
