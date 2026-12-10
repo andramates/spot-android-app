@@ -27,7 +27,13 @@ class SpotRepository(private val service: SpotService, private val dao: SpotDao,
             check(saved._id == row.id)
             dao.insert(listOf(saved.toEntity(s.owner)))
         }
-        val spots = service.find(auth)
+        val spots = mutableListOf<Spot>()
+        var page = 1
+        do {
+            val response = service.find(auth, page)
+            spots.addAll(response.items)
+            page++
+        } while (response.hasMore)
         if (session.get() == s) dao.replaceAll(s.owner, spots.map { it.toEntity(s.owner) })
         spots.size
     }
