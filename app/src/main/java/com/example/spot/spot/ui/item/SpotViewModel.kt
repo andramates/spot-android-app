@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.spot.AppContainer
 import com.example.spot.core.*
+import com.example.spot.worker.SyncScheduler
 import com.example.spot.spot.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collect
@@ -36,11 +37,11 @@ class SpotViewModel:ViewModel(){
         if(busy)return
         val lat=latitude.replace(',','.').toDoubleOrNull();val lng=longitude.replace(',','.').toDoubleOrNull()
         if(name.trim().length !in 1..100||description.trim().length !in 1..1000||category.isBlank()||lat==null||lng==null||lat !in -90.0..90.0||lng !in -180.0..180.0){error="Complete all fields and enter valid coordinates.";return}
-        if(!online){error="Connect to the internet to save.";return}
         busy=true;error=null
         viewModelScope.launch{try{
             val saved=AppContainer.spotRepository.save(session,id,SpotRequest(name.trim(),description.trim(),category.trim(),lat,lng,favorite))
             id=saved._id
+            SyncScheduler.syncNow(AppContainer.context)
             photo?.let{bitmap->withContext(Dispatchers.IO){PhotoStorage.save(AppContainer.context,session.owner,saved._id,bitmap)}}
             onClose()
         }catch(e:CancellationException){throw e}catch(e:HttpException){if(e.code()==401)AppContainer.authRepository.logout() else error="Save failed (${e.code()})."}catch(e:Exception){error="Could not save spot or local photo."}finally{busy=false}}
