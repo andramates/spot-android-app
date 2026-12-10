@@ -18,9 +18,9 @@ class SpotsViewModel:ViewModel(){
     var error by mutableStateOf<String?>(null);private set
     init{
         viewModelScope.launch{AppContainer.spotRepository.observe(session.owner).collect{spots=it}}
-        viewModelScope.launch{network.observe().collect{connected->val wasOffline=!online;online=connected;if(connected){if(wasOffline)backgroundSync() else refresh()}}}
+        viewModelScope.launch{network.observe().collect{connected->val wasOffline=!online;online=connected;if(connected){if(wasOffline)SyncScheduler.syncAfterReconnect(AppContainer.context) else refresh()}}}
     }
-    fun refresh(){if(busy||!online)return;busy=true;error=null
+    fun refresh(){if(busy||!network.isOnline())return;busy=true;error=null
         viewModelScope.launch{try{AppContainer.spotRepository.sync(session)}
         catch(e:CancellationException){throw e}
         catch(e:HttpException){if(e.code()==401)AppContainer.authRepository.logout() else error="Server error (${e.code()})."}
