@@ -235,6 +235,10 @@ private fun AnimatedSpotCard(
                     fontWeight = FontWeight.Bold
                 )
 
+                if (spot.pending != 0) {
+                    Text("Pending sync", color = Color(0xFFB45309), style = MaterialTheme.typography.labelMedium)
+                }
+
                 Text(
                     text = spot.category,
                     color = MaterialTheme.colorScheme.primary
