@@ -7,6 +7,7 @@ import com.example.spot.auth.data.*
 import com.example.spot.auth.data.local.*
 import com.example.spot.auth.data.remote.*
 import com.example.spot.core.data.remote.Api
+import com.example.spot.core.NetworkMonitor
 import com.example.spot.spot.data.*
 import com.example.spot.spot.data.local.*
 import com.example.spot.spot.data.remote.*
@@ -19,5 +20,5 @@ object AppContainer{
         override fun migrate(db:SupportSQLiteDatabase){db.execSQL("ALTER TABLE spots ADD COLUMN pending INTEGER NOT NULL DEFAULT 0")}
     }).build()}
     val authRepository by lazy{AuthRepository(AuthDataSource(),session)}
-    val spotRepository by lazy{SpotRepository(Api.retrofit.create(SpotService::class.java),database.spotDao(),session)}
+    val spotRepository by lazy{SpotRepository(Api.retrofit.create(SpotService::class.java),database.spotDao(),session,NetworkMonitor(context))}
 }
