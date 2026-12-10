@@ -18,7 +18,7 @@ class SpotsViewModel:ViewModel(){
     var error by mutableStateOf<String?>(null);private set
     init{
         viewModelScope.launch{AppContainer.spotRepository.observe(session.owner).collect{spots=it}}
-        viewModelScope.launch{network.observe().collect{online=it;if(it)refresh()}}
+        viewModelScope.launch{network.observe().collect{connected->val wasOffline=!online;online=connected;if(connected){if(wasOffline)backgroundSync() else refresh()}}}
     }
     fun refresh(){if(busy||!online)return;busy=true;error=null
         viewModelScope.launch{try{AppContainer.spotRepository.sync(session)}
