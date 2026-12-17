@@ -9,16 +9,23 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class NetworkMonitor(context: Context) {
     private val appContext = context.applicationContext
     private val manager = requireNotNull(appContext.getSystemService(ConnectivityManager::class.java))
 
     fun isOnline(): Boolean {
-        // SPOT intentionally treats Airplane Mode as offline, even if Wi-Fi stays on.
+        // For the offline demo, Airplane Mode is always treated as offline.
         if (Settings.Global.getInt(appContext.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1) {
             return false
         }
@@ -27,24 +34,26 @@ class NetworkMonitor(context: Context) {
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    fun observe() = callbackFlow {
+    fun observe() = callbackFlow<Unit> {
         val airplaneReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                trySend(isOnline())
+                trySend(Unit)
             }
         }
 
+        // Signals only: querying ConnectivityManager inside these callbacks
+        // can return stale information while Android is switching networks.
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                trySend(isOnline())
+                trySend(Unit)
             }
 
             override fun onLost(network: Network) {
-                trySend(isOnline())
+                trySend(Unit)
             }
 
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                trySend(isOnline())
+                trySend(Unit)
             }
         }
 
@@ -60,11 +69,24 @@ class NetworkMonitor(context: Context) {
             appContext.unregisterReceiver(airplaneReceiver)
             throw e
         }
-        trySend(isOnline())
+
+        // Recheck even if the notification arrived before the default network
+        // was restored. The ticker stops automatically with the collector.
+        val ticker = launch {
+            while (isActive) {
+                trySend(Unit)
+                delay(1_000L)
+            }
+        }
 
         awaitClose {
+            ticker.cancel()
             manager.unregisterNetworkCallback(callback)
             appContext.unregisterReceiver(airplaneReceiver)
         }
-    }.distinctUntilChanged()
+    }
+        .conflate()
+        .map { isOnline() }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.IO)
 }
